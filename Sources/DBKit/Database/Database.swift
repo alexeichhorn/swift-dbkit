@@ -48,13 +48,22 @@ public final class Database: DatabaseExecutor, Service {
 
     /// Runs `body` in a transaction on one pooled connection. It commits when `body` returns and rolls back when
     /// it throws, rethrowing the original error. Don't let the ``Transaction`` escape `body`.
+    ///
+    /// `isolationLevel` and `readOnly` go on `BEGIN`, so under `repeatableRead` and `serializable` the whole
+    /// transaction reads the snapshot of its first query. Setting `transaction_isolation` with
+    /// ``Transaction/setLocal(_:_:)`` would come too late: its own `SELECT` already takes that snapshot. `nil` keeps
+    /// the server default, usually read committed.
     public func transaction<Result>(
+        isolationLevel: Transaction.IsolationLevel? = nil,
+        readOnly: Bool = false,
         isolation: isolated (any Actor)? = #isolation,
         _ body: (Transaction) async throws -> sending Result
     ) async throws -> sending Result {
-        try await client.withConnection(isolation: isolation) { connection in
+        let modes = [isolationLevel.map { "ISOLATION LEVEL \($0.sql)" }, readOnly ? "READ ONLY" : nil].compactMap { $0 }
+        let begin = modes.isEmpty ? "BEGIN" : "BEGIN \(modes.joined(separator: ", "))"
+        return try await client.withConnection(isolation: isolation) { connection in
             let transaction = Transaction(connection: connection, logger: logger)
-            try await transaction.query("BEGIN")
+            try await transaction.query(PostgresQuery(unsafeSQL: begin))
             let result: Result
             do {
                 result = try await body(transaction)
@@ -114,7 +123,7 @@ extension Database: CursorExecutor {
 /// Negative, so logs tell dedicated connections from pooled ones.
 private let dedicatedConnectionIDs = Atomic(0)
 
-/// An open transaction, passed to the closure of ``Database/transaction(isolation:_:)``.
+/// An open transaction, passed to the closure of ``Database/transaction(isolationLevel:readOnly:isolation:_:)``.
 public struct Transaction: DatabaseExecutor {
     /// The transaction's connection, for raw PostgresNIO access.
     public let connection: PostgresConnection
@@ -131,6 +140,21 @@ public struct Transaction: DatabaseExecutor {
     /// other users of the pooled connection: `try await tx.setLocal("statement_timeout", "5s")`.
     public func setLocal(_ name: String, _ value: String) async throws {
         _ = try await query("SELECT set_config(\(name), \(value), true)").collect()
+    }
+}
+
+extension Transaction {
+    /// The PostgreSQL isolation level a transaction begins with.
+    public enum IsolationLevel: Sendable {
+        case readCommitted, repeatableRead, serializable
+
+        var sql: String {
+            switch self {
+            case .readCommitted: "READ COMMITTED"
+            case .repeatableRead: "REPEATABLE READ"
+            case .serializable: "SERIALIZABLE"
+            }
+        }
     }
 }
 
