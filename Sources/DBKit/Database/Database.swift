@@ -51,15 +51,16 @@ public final class Database: DatabaseExecutor, Service {
     ///
     /// `isolationLevel` and `readOnly` go on `BEGIN`, so under `repeatableRead` and `serializable` the whole
     /// transaction reads the snapshot of its first query. Setting `transaction_isolation` with
-    /// ``Transaction/setLocal(_:_:)`` would come too late: its own `SELECT` already takes that snapshot. `nil` keeps
-    /// the server default, usually read committed.
+    /// ``Transaction/setLocal(_:_:)`` would come too late: its own `SELECT` already takes that snapshot. `nil` for
+    /// either keeps the server default.
     public func transaction<Result>(
         isolationLevel: Transaction.IsolationLevel? = nil,
-        readOnly: Bool = false,
+        readOnly: Bool? = nil,
         isolation: isolated (any Actor)? = #isolation,
         _ body: (Transaction) async throws -> sending Result
     ) async throws -> sending Result {
-        let modes = [isolationLevel.map { "ISOLATION LEVEL \($0.sql)" }, readOnly ? "READ ONLY" : nil].compactMap { $0 }
+        let modes = [isolationLevel.map { "ISOLATION LEVEL \($0.sql)" }, readOnly.map { $0 ? "READ ONLY" : "READ WRITE" }]
+            .compactMap { $0 }
         let begin = modes.isEmpty ? "BEGIN" : "BEGIN \(modes.joined(separator: ", "))"
         return try await client.withConnection(isolation: isolation) { connection in
             let transaction = Transaction(connection: connection, logger: logger)
