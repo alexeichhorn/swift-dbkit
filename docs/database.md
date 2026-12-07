@@ -87,8 +87,8 @@ let (users, todos) = try await db.transaction(isolationLevel: .repeatableRead, r
 }
 ```
 
-The default `nil` keeps the server's isolation level, usually `.readCommitted`, where each query sees what committed
-before it started.
+Both default to `nil`, which keeps the server's settings: usually read-write and read committed, where each query
+sees what committed before it started. `readOnly: false` forces read-write.
 
 ## Transaction-Local Postgres Settings
 
