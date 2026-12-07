@@ -78,6 +78,18 @@ let renamed = try await db.transaction { tx in
 Don't let the `Transaction` escape the closure. `tx.connection` exposes the underlying `PostgresConnection`. A query
 on a transaction whose connection was lost throws `DBKitError.connectionClosed`.
 
+`isolationLevel` and `readOnly` go on `BEGIN`. Under `.repeatableRead` or `.serializable` every query reads the
+snapshot of the first one, so two tables read together stay consistent:
+
+```swift
+let (users, todos) = try await db.transaction(isolationLevel: .repeatableRead, readOnly: true) { tx in
+    (try await UserModel.query().all(on: tx), try await TodoModel.query().all(on: tx))
+}
+```
+
+The default `nil` keeps the server's isolation level, usually `.readCommitted`, where each query sees what committed
+before it started.
+
 ## Transaction-Local Postgres Settings
 
 ```swift
