@@ -2,16 +2,16 @@ import DBKit
 import Testing
 
 @Suite struct TransactionOptionsTests {
-    /// An expected value of `nil` means the database's default: with neither option, `BEGIN` keeps it.
+    /// An expected value of `nil` means the database's default, which `BEGIN` keeps when given neither option.
     @Test(
         arguments: [
-            (nil, false, nil, nil),
+            (nil, nil, nil, nil),
             (.readCommitted, true, "read committed", "on"),
             (.repeatableRead, false, "repeatable read", "off"),
             (.serializable, true, "serializable", "on"),
-        ] as [(Transaction.IsolationLevel?, Bool, String?, String?)])
+        ] as [(Transaction.IsolationLevel?, Bool?, String?, String?)])
     func transactionBeginsWithTheRequestedIsolationLevelAndAccessMode(
-        isolationLevel: Transaction.IsolationLevel?, readOnly: Bool, shownIsolation: String?, shownReadOnly: String?
+        isolationLevel: Transaction.IsolationLevel?, readOnly: Bool?, shownIsolation: String?, shownReadOnly: String?
     ) async throws {
         try await testDatabase().transaction(isolationLevel: isolationLevel, readOnly: readOnly) { tx in
             let isolationSetting = try await show("transaction_isolation", on: tx)
@@ -20,6 +20,17 @@ import Testing
             let defaultReadOnly = try await show("default_transaction_read_only", on: tx)
             #expect(isolationSetting == shownIsolation ?? defaultIsolation)
             #expect(readOnlySetting == shownReadOnly ?? defaultReadOnly)
+        }
+    }
+
+    /// A pool of one connection, so both transactions run in the session whose default is read-only.
+    @Test func explicitReadWriteOverridesAReadOnlyDefault() async throws {
+        try await withPoolOfOneConnection { db in
+            try await db.query("SET default_transaction_read_only = on")
+            let kept = try await db.transaction { tx in try await show("transaction_read_only", on: tx) }
+            let overridden = try await db.transaction(readOnly: false) { tx in try await show("transaction_read_only", on: tx) }
+            #expect(kept == "on")
+            #expect(overridden == "off")
         }
     }
 
