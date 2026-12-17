@@ -108,8 +108,8 @@ let rows = try await LookupRowModel.query()
 `SQL.row` takes two to six columns. Each tuple value has its column's type, so a wrong type or tuple length doesn't
 compile, an integer literal takes its column's integer type, and a nullable column takes an optional or `nil`, rendered
 `NULL`. `in` is `Expr<Bool?>` when a column is nullable and `Expr<Bool>` otherwise. A row containing NULL never
-matches, since PostgreSQL compares it as NULL: the `(.internal, "beta", nil)` row above matches nothing. `in` with an
-empty array matches nothing.
+matches, since PostgreSQL compares it as NULL: the `(.internal, "beta", nil)` row above matches nothing.
+`in` accepts any `Collection` of matching tuples. An empty collection matches nothing.
 
 ## Streaming
 
