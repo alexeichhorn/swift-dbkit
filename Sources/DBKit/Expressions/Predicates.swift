@@ -124,9 +124,9 @@ public struct RowValue<each Value: SQLType>: Sendable {
     /// `(a, b, …) IN ((…), …)`; an empty list matches nothing. Each tuple value has its column's type, so `nil` fits a
     /// nullable column. The result is `Expr<Bool?>`, since a nullable column can make the comparison NULL; the overload
     /// below types it `Expr<Bool>` when every column is required.
-    public func `in`(_ rows: [(repeat each Value)]) -> Expr<Bool?> { matching(rows) }
+    public func `in`(_ rows: some Collection<(repeat each Value)>) -> Expr<Bool?> { matching(rows) }
 
-    private func matching<Result>(_ rows: [(repeat each Value)]) -> Expr<Result> {
+    private func matching<Result>(_ rows: some Collection<(repeat each Value)>) -> Expr<Result> {
         guard !rows.isEmpty else { return Expr(.raw("FALSE")) }
         let tuples = rows.map { row in
             var items: [SQLNode] = []
@@ -138,7 +138,7 @@ public struct RowValue<each Value: SQLType>: Sendable {
 }
 
 extension RowValue where repeat each Value: SQLValue {
-    public func `in`(_ rows: [(repeat each Value)]) -> Expr<Bool> { matching(rows) }
+    public func `in`(_ rows: some Collection<(repeat each Value)>) -> Expr<Bool> { matching(rows) }
 }
 
 /// A dynamically built AND/OR group of predicates.
