@@ -14,6 +14,15 @@ class LookupEntryModel {
 /// This port binds a value each time it appears, where rust-dbkit binds identical values once and repeats their
 /// placeholder. Both mean the same.
 @Suite struct RowValueInSQLTests {
+    @Test func rowValueInAcceptsSlices() {
+        let titles: [(Int64, String)] = [(1, "one"), (2, "two")]
+        let notes: [(Int64, String?)] = [(1, "today"), (2, nil)]
+        let required: Expr<Bool> = SQL.row(TodoModel.id, TodoModel.title).in(titles.dropFirst())
+        let nullable: Expr<Bool?> = SQL.row(TodoModel.id, TodoModel.note).in(notes.dropFirst())
+        let rendered = TodoModel.query().filter(required).filter(nullable).render()
+        #expect(rendered.binds.map(\.description) == ["2", "two", "2"])
+    }
+
     @Test func compilesRowValueInExpressionForThreeColumns() {
         let rendered = LookupEntryModel.query()
             .filter(

@@ -22,7 +22,7 @@ private func nullFiltersOnRequiredColumns() {
     _ = query.filter(NullabilityRowModel.requiredCount >= noCount)  // error: 'Int32?'
     _ = query.filter(NullabilityRowModel.requiredText.between("a", noText))  // error: 'String?'
     _ = query.filter(NullabilityRowModel.requiredText.like(noText))  // error: 'String?'
-    _ = query.filter(NullabilityRowModel.requiredText.in([noText]))  // error: '[String?]'
-    _ = query.filter(NullabilityRowModel.requiredText.notIn([noText]))  // error: '[String?]'
+    _ = query.filter(NullabilityRowModel.requiredText.in([noText]))  // error: 'String?'
+    _ = query.filter(NullabilityRowModel.requiredText.notIn([noText]))  // error: 'String?'
     _ = query.filter(NullabilityRowModel.requiredText.lowercased() == noText)  // error: 'String?'
 }

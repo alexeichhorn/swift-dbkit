@@ -33,10 +33,11 @@ let rows = try await todos.all(on: db)
 ```
 
 Comparisons are `==`, `!=`, `<`, `<=`, `>` and `>=` against a value or [another
-expression](#column-to-column-comparisons). Other predicates: `.in([...])`, `.notIn([...])`, `.between(a, b)` with values or expressions as bounds,
-`.isNull`, `.isNotNull`, `.like`, `.ilike`, `.isDistinct(from:)`, `.isNotDistinct(from:)`. `in` with an empty array
-matches nothing, `notIn` with an empty array matches everything. On a nullable column a predicate is `Expr<Bool?>` and
-takes optional values; see [Nullability](expressions.md#nullability).
+expression](#column-to-column-comparisons). Other predicates include `.between(a, b)` with values or expressions as bounds,
+`.isNull`, `.isNotNull`, `.like`, `.ilike`, `.isDistinct(from:)` and `.isNotDistinct(from:)`.
+`in` and `notIn` accept any `Collection` of the column's value type. With an empty collection, `in` matches nothing
+and `notIn` matches everything. On a nullable column a predicate is `Expr<Bool?>` and takes optional values.
+See [Nullability](expressions.md#nullability).
 
 Any query can show its SQL without a database: `render()` returns the SQL and binds.
 
@@ -107,8 +108,8 @@ let rows = try await LookupRowModel.query()
 `SQL.row` takes two to six columns. Each tuple value has its column's type, so a wrong type or tuple length doesn't
 compile, an integer literal takes its column's integer type, and a nullable column takes an optional or `nil`, rendered
 `NULL`. `in` is `Expr<Bool?>` when a column is nullable and `Expr<Bool>` otherwise. A row containing NULL never
-matches, since PostgreSQL compares it as NULL: the `(.internal, "beta", nil)` row above matches nothing. `in` with an
-empty array matches nothing.
+matches, since PostgreSQL compares it as NULL: the `(.internal, "beta", nil)` row above matches nothing.
+`in` accepts any `Collection` of matching tuples. An empty collection matches nothing.
 
 ## Streaming
 
