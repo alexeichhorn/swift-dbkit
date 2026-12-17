@@ -3,12 +3,12 @@ extension SQLExpression {
     public var isNotNull: Expr<Bool> { Expr(.nullCheck(sqlNode, "IS NOT NULL")) }
 
     /// `IN (…)`; an empty list matches nothing.
-    public func `in`(_ values: [Value]) -> Expr<Value.AsBool> {
+    public func `in`(_ values: some Collection<Value>) -> Expr<Value.AsBool> {
         values.isEmpty ? Expr(.raw("FALSE")) : Expr(.sequence([sqlNode, .raw(" IN "), .list(values.map(\.sqlNode))]))
     }
 
     /// `NOT IN (…)`; an empty list matches everything.
-    public func notIn(_ values: [Value]) -> Expr<Value.AsBool> {
+    public func notIn(_ values: some Collection<Value>) -> Expr<Value.AsBool> {
         values.isEmpty ? Expr(.raw("TRUE")) : Expr(.sequence([sqlNode, .raw(" NOT IN "), .list(values.map(\.sqlNode))]))
     }
 
