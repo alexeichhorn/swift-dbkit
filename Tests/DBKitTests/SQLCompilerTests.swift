@@ -60,6 +60,17 @@ class CompilerWindowRowModel {
         #expect(rendered.binds.map(\.description) == ["1", "2", "3"])
     }
 
+    @Test func compilesMembershipWithCollections() {
+        let ids: Set<Int64> = [1, 2]
+        let excluded: ClosedRange<Int64> = 3...4
+        let rendered = CompilerUserModel.query()
+            .filter(CompilerUserModel.id.in(ids))
+            .filter(CompilerUserModel.id.notIn(excluded))
+            .render()
+        #expect(rendered.sql == #"SELECT "users".* FROM "users" WHERE "users"."id" IN ($1, $2) AND "users"."id" NOT IN ($3, $4)"#)
+        #expect(rendered.binds.map(\.description) == ids.map(\.description) + ["3", "4"])
+    }
+
     @Test func compilesIsNullExpression() {
         let predicate: Expr<Bool> = CompilerUserModel.email.isNull
         let rendered = CompilerUserModel.query().filter(predicate).render()
