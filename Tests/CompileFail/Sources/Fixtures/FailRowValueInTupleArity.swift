@@ -4,5 +4,5 @@ import DBKit
 
 private func rowValueTuplesMatchTheRowArity() {
     let row = SQL.row(LookupItemModel.namespace, LookupItemModel.externalKey, LookupItemModel.locale)
-    _ = LookupItemModel.query().filter(row.in([("public", "alpha"), ("internal", "beta")]))  // error: cannot convert
+    _ = LookupItemModel.query().filter(row.in([("public", "alpha"), ("internal", "beta")]))  // error: (String, String, String)
 }
